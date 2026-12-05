@@ -11,6 +11,7 @@ import async_timeout
 import time
 import logging
 
+from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
@@ -240,7 +241,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _shutdown)
     except Exception as ex:
         _LOGGER.error(f'Unable to connect to SmarterCoffee: {ex}')
-        hass.components.persistent_notification.create(
+        persistent_notification.async_create(
+            hass,
             "Error: {}<br />"
             "Please restart hass after fixing this."
             "".format(ex),
@@ -271,7 +273,7 @@ def register_device(hass: HomeAssistant, maker: SmarterCoffeeDevice, entry: Conf
         manufacturer=maker.manufacturername,
         name="SmarterCoffee Maker",
         model=maker.productname,
-        sw_version=maker.fw_version,
+        sw_version=str(maker.fw_version) if maker.fw_version is not None else None,
     )
 
 def register_services(hass):
@@ -364,6 +366,13 @@ class SmarterCoffeeBaseEntity(Entity):
         self._unsub_dispatcher = None
         self._maker = maker
     
+    @property
+    def device_info(self) -> dr.DeviceInfo:
+        """Link this entity to the registered coffee maker."""
+        return dr.DeviceInfo(
+            identifiers={(DOMAIN, self.coffemaker.api.mac_address)},
+        )
+
     @property
     def should_poll(self):
         """Return the polling state."""

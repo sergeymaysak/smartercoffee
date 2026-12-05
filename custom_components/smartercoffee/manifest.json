@@ -8,7 +8,7 @@
     "zeroconf": [],
     "homekit": {},
     "version": "1.5.0",
-    "dependencies": [],
+    "dependencies": ["persistent_notification"],
     "codeowners": [
       "@sergeymaysak"
     ],
